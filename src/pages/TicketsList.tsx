@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -60,8 +59,8 @@ const TicketsList = () => {
   const location = useLocation();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [priorityFilter, setPriorityFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('all_statuses');
+  const [priorityFilter, setPriorityFilter] = useState<string>('all_priorities');
   const [sortConfig, setSortConfig] = useState<{
     key: keyof Ticket;
     direction: 'ascending' | 'descending';
@@ -76,16 +75,16 @@ const TicketsList = () => {
     if (initialFilter === 'assigned' && user?.role === UserRole.IT_ENGINEER) {
       // Show tickets assigned to this engineer
       filteredTickets = getTickets(
-        statusFilter ? statusFilter as TicketStatus : undefined,
-        priorityFilter ? priorityFilter as TicketPriority : undefined,
+        statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
+        priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined,
         undefined,
         user.id
       );
     } else if (initialFilter === 'created' && user?.role === UserRole.DEPARTMENT_USER) {
       // Show tickets created by this user
       filteredTickets = getTickets(
-        statusFilter ? statusFilter as TicketStatus : undefined,
-        priorityFilter ? priorityFilter as TicketPriority : undefined,
+        statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
+        priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined,
         undefined,
         undefined,
         user.id
@@ -93,8 +92,8 @@ const TicketsList = () => {
     } else if (user?.role === UserRole.DEPARTMENT_USER) {
       // Department users can only see their own tickets
       filteredTickets = getTickets(
-        statusFilter ? statusFilter as TicketStatus : undefined,
-        priorityFilter ? priorityFilter as TicketPriority : undefined,
+        statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
+        priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined,
         undefined,
         undefined,
         user.id
@@ -102,8 +101,8 @@ const TicketsList = () => {
     } else {
       // Admins and IT Engineers can see all tickets (with filters)
       filteredTickets = getTickets(
-        statusFilter ? statusFilter as TicketStatus : undefined,
-        priorityFilter ? priorityFilter as TicketPriority : undefined
+        statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
+        priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined
       );
     }
     
@@ -189,8 +188,8 @@ const TicketsList = () => {
 
   const clearFilters = () => {
     setSearchQuery('');
-    setStatusFilter('');
-    setPriorityFilter('');
+    setStatusFilter('all_statuses');
+    setPriorityFilter('all_priorities');
   };
 
   return (
@@ -221,7 +220,7 @@ const TicketsList = () => {
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Statuses</SelectItem>
+                <SelectItem value="all_statuses">All Statuses</SelectItem>
                 <SelectItem value={TicketStatus.OPEN}>Open</SelectItem>
                 <SelectItem value={TicketStatus.IN_PROGRESS}>In Progress</SelectItem>
                 <SelectItem value={TicketStatus.PENDING}>Pending</SelectItem>
@@ -235,7 +234,7 @@ const TicketsList = () => {
                 <SelectValue placeholder="Priority" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Priorities</SelectItem>
+                <SelectItem value="all_priorities">All Priorities</SelectItem>
                 <SelectItem value={TicketPriority.LOW}>Low</SelectItem>
                 <SelectItem value={TicketPriority.MEDIUM}>Medium</SelectItem>
                 <SelectItem value={TicketPriority.HIGH}>High</SelectItem>

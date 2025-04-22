@@ -60,7 +60,7 @@ const TicketDetail = () => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<TicketStatus | ''>('');
-  const [selectedEngineer, setSelectedEngineer] = useState<string>('');
+  const [selectedEngineer, setSelectedEngineer] = useState<string>('unassigned');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   
   // Get IT Engineers for assignment
@@ -85,7 +85,7 @@ const TicketDetail = () => {
     
     setTicket(fetchedTicket);
     setSelectedStatus(fetchedTicket.status);
-    setSelectedEngineer(fetchedTicket.assignedTo?.id || '');
+    setSelectedEngineer(fetchedTicket.assignedTo?.id || 'unassigned');
     
     // Get comments
     const fetchedComments = getTicketComments(ticketId);
@@ -310,7 +310,7 @@ const TicketDetail = () => {
                       <SelectValue placeholder="Assign" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Unassigned</SelectItem>
+                      <SelectItem value="unassigned">Unassigned</SelectItem>
                       {itEngineers.map((engineer) => (
                         <SelectItem key={engineer.id} value={engineer.id}>
                           {engineer.name}
