@@ -22,11 +22,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { createTicket } from '@/data/mockData';
+import { createTicket, getSuperAdmins } from '@/data/mockData';
 import { TicketPriority, UserRole } from '@/types';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { departments, categories } from '@/data/mockData';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const NewTicket = () => {
   const { user } = useAuth();
@@ -39,6 +40,8 @@ const NewTicket = () => {
   const [priority, setPriority] = useState<TicketPriority>(TicketPriority.MEDIUM);
   const [department, setDepartment] = useState(user?.department || '');
   const [category, setCategory] = useState('');
+  
+  const superAdmins = getSuperAdmins();
   
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +78,7 @@ const NewTicket = () => {
       
       toast({
         title: "Ticket created",
-        description: `Ticket #${newTicket.id} has been created successfully.`,
+        description: `Ticket ${newTicket.id} has been created and auto-assigned to ${newTicket.assignedTo?.name}.`,
       });
       
       navigate(`/tickets/${newTicket.id}`);
@@ -105,6 +108,9 @@ const NewTicket = () => {
         </Button>
         
         <h1 className="text-2xl font-bold tracking-tight">Create New Ticket</h1>
+        <p className="text-muted-foreground mt-1">
+          Submit a support request to the IT team
+        </p>
       </div>
       
       <Card className="max-w-2xl mx-auto">
@@ -117,19 +123,28 @@ const NewTicket = () => {
           </CardHeader>
           
           <CardContent className="space-y-6">
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                Your ticket will be automatically assigned to {superAdmins.map(a => a.name).join(' & ')} for initial triage.
+              </AlertDescription>
+            </Alert>
+            
             <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
+              <Label htmlFor="title">Title *</Label>
               <Input
                 id="title"
                 placeholder="Brief summary of the issue"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
+                maxLength={100}
               />
+              <p className="text-xs text-muted-foreground">{title.length}/100 characters</p>
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">Description *</Label>
               <Textarea
                 id="description"
                 placeholder="Please provide detailed information about your issue"
@@ -151,20 +166,20 @@ const NewTicket = () => {
                     <SelectValue placeholder="Select priority" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={TicketPriority.LOW}>Low</SelectItem>
-                    <SelectItem value={TicketPriority.MEDIUM}>Medium</SelectItem>
-                    <SelectItem value={TicketPriority.HIGH}>High</SelectItem>
-                    <SelectItem value={TicketPriority.CRITICAL}>Critical</SelectItem>
+                    <SelectItem value={TicketPriority.LOW}>Low - Not urgent</SelectItem>
+                    <SelectItem value={TicketPriority.MEDIUM}>Medium - Normal</SelectItem>
+                    <SelectItem value={TicketPriority.HIGH}>High - Important</SelectItem>
+                    <SelectItem value={TicketPriority.CRITICAL}>Critical - Emergency</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
+                <Label htmlFor="department">Department *</Label>
                 <Select 
                   value={department} 
                   onValueChange={setDepartment}
-                  disabled={user?.role === UserRole.DEPARTMENT_USER && !!user.department}
+                  disabled={user?.role === UserRole.EMPLOYEE && !!user.department}
                 >
                   <SelectTrigger id="department">
                     <SelectValue placeholder="Select department" />
@@ -180,7 +195,7 @@ const NewTicket = () => {
               </div>
               
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="category">Category</Label>
+                <Label htmlFor="category">Category *</Label>
                 <Select 
                   value={category} 
                   onValueChange={setCategory}

@@ -24,13 +24,14 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { 
   ArrowLeft, 
-  MessageSquare, 
   Clock, 
   Calendar, 
-  User, 
   Send,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  Check,
+  X,
+  ArrowRight
 } from 'lucide-react';
 import { 
   TicketStatus, 
@@ -43,7 +44,9 @@ import {
   getTicketComments, 
   addComment, 
   changeTicketStatus, 
-  assignTicket, 
+  assignTicket,
+  approveTicket,
+  rejectTicket,
   users 
 } from '@/data/mockData';
 import { useToast } from '@/hooks/use-toast';
@@ -63,8 +66,7 @@ const TicketDetail = () => {
   const [selectedEngineer, setSelectedEngineer] = useState<string>('unassigned');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   
-  // Get IT Engineers for assignment
-  const itEngineers = users.filter(u => u.role === UserRole.IT_ENGINEER);
+  const engineers = users.filter(u => u.role === UserRole.ENGINEER || u.role === UserRole.SUPER_ADMIN);
   
   useEffect(() => {
     if (!ticketId) {
@@ -87,7 +89,6 @@ const TicketDetail = () => {
     setSelectedStatus(fetchedTicket.status);
     setSelectedEngineer(fetchedTicket.assignedTo?.id || 'unassigned');
     
-    // Get comments
     const fetchedComments = getTicketComments(ticketId);
     setComments(fetchedComments);
   }, [ticketId, navigate, toast]);
@@ -119,10 +120,10 @@ const TicketDetail = () => {
   };
   
   const handleStatusChange = (status: TicketStatus) => {
-    if (!ticketId || !ticket) return;
+    if (!ticketId || !ticket || !user) return;
     
     try {
-      const updatedTicket = changeTicketStatus(ticketId, status);
+      const updatedTicket = changeTicketStatus(ticketId, status, user);
       setTicket(updatedTicket);
       setSelectedStatus(status);
       
@@ -131,15 +132,12 @@ const TicketDetail = () => {
         description: `Ticket status has been updated to ${status}.`,
       });
       
-      // Add automatic comment for status change
-      if (user) {
-        const statusComment = addComment(
-          ticketId, 
-          `Changed ticket status to ${status}`, 
-          user.id
-        );
-        setComments([...comments, statusComment]);
-      }
+      const statusComment = addComment(
+        ticketId, 
+        `Changed ticket status to ${status}`, 
+        user.id
+      );
+      setComments([...comments, statusComment]);
     } catch (error) {
       console.error('Error changing status:', error);
       toast({
@@ -151,7 +149,7 @@ const TicketDetail = () => {
   };
   
   const handleAssignEngineer = (engineerId: string) => {
-    if (!ticketId || !ticket) return;
+    if (!ticketId || !ticket || !user) return;
     
     try {
       const updatedTicket = assignTicket(ticketId, engineerId);
@@ -165,15 +163,12 @@ const TicketDetail = () => {
           description: `Ticket has been assigned to ${engineer.name}.`,
         });
         
-        // Add automatic comment for assignment
-        if (user) {
-          const assignmentComment = addComment(
-            ticketId, 
-            `Assigned ticket to ${engineer.name}`, 
-            user.id
-          );
-          setComments([...comments, assignmentComment]);
-        }
+        const assignmentComment = addComment(
+          ticketId, 
+          `Assigned ticket to ${engineer.name}`, 
+          user.id
+        );
+        setComments([...comments, assignmentComment]);
       }
     } catch (error) {
       console.error('Error assigning engineer:', error);
@@ -184,19 +179,72 @@ const TicketDetail = () => {
       });
     }
   };
+
+  const handleApprove = () => {
+    if (!ticketId || !user) return;
+    
+    try {
+      const updatedTicket = approveTicket(ticketId, user.id);
+      setTicket(updatedTicket);
+      
+      toast({
+        title: "Ticket Closed",
+        description: "You have approved the resolution. Ticket is now closed.",
+      });
+      
+      const approvalComment = addComment(
+        ticketId, 
+        "✅ Resolution approved. Ticket closed.", 
+        user.id
+      );
+      setComments([...comments, approvalComment]);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to approve ticket.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleReject = () => {
+    if (!ticketId || !user) return;
+    
+    try {
+      const updatedTicket = rejectTicket(ticketId, user.id);
+      setTicket(updatedTicket);
+      setSelectedStatus(TicketStatus.IN_PROGRESS);
+      
+      toast({
+        title: "Ticket Reopened",
+        description: "Resolution rejected. Ticket has been reopened.",
+      });
+      
+      const rejectComment = addComment(
+        ticketId, 
+        "❌ Resolution rejected. Ticket reopened for further work.", 
+        user.id
+      );
+      setComments([...comments, rejectComment]);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reject ticket.",
+        variant: "destructive",
+      });
+    }
+  };
   
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
       case TicketStatus.OPEN:
-        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Open</Badge>;
+        return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Open</Badge>;
       case TicketStatus.IN_PROGRESS:
-        return <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">In Progress</Badge>;
-      case TicketStatus.PENDING:
-        return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">Pending</Badge>;
+        return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100">In Progress</Badge>;
       case TicketStatus.RESOLVED:
-        return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Resolved</Badge>;
+        return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Resolved</Badge>;
       case TicketStatus.CLOSED:
-        return <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">Closed</Badge>;
+        return <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">Closed</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -205,29 +253,15 @@ const TicketDetail = () => {
   const getPriorityBadge = (priority: TicketPriority) => {
     switch (priority) {
       case TicketPriority.LOW:
-        return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Low</Badge>;
+        return <Badge className="bg-emerald-100 text-emerald-700">Low</Badge>;
       case TicketPriority.MEDIUM:
-        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Medium</Badge>;
+        return <Badge className="bg-blue-100 text-blue-700">Medium</Badge>;
       case TicketPriority.HIGH:
-        return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">High</Badge>;
+        return <Badge className="bg-orange-100 text-orange-700">High</Badge>;
       case TicketPriority.CRITICAL:
-        return <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">Critical</Badge>;
+        return <Badge className="bg-red-100 text-red-700">Critical</Badge>;
       default:
         return <Badge variant="outline">{priority}</Badge>;
-    }
-  };
-  
-  const getPriorityIcon = (priority: TicketPriority) => {
-    switch (priority) {
-      case TicketPriority.HIGH:
-      case TicketPriority.CRITICAL:
-        return <AlertCircle className="h-4 w-4 text-orange-500" />;
-      case TicketPriority.MEDIUM:
-        return <Clock className="h-4 w-4 text-blue-500" />;
-      case TicketPriority.LOW:
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
-      default:
-        return null;
     }
   };
   
@@ -238,6 +272,13 @@ const TicketDetail = () => {
       .join('')
       .toUpperCase();
   };
+
+  const canApproveOrReject = user && ticket && 
+    ticket.status === TicketStatus.RESOLVED && 
+    ticket.createdBy.id === user.id;
+
+  const canChangeStatus = user && (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.ENGINEER);
+  const canAssign = user?.role === UserRole.SUPER_ADMIN;
   
   if (!ticket) {
     return (
@@ -272,18 +313,16 @@ const TicketDetail = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">
-                  Ticket #{ticket.id}
-                </h1>
+                <span className="font-mono text-muted-foreground">{ticket.id}</span>
                 {getStatusBadge(ticket.status)}
-                <div>{getPriorityIcon(ticket.priority)}</div>
+                {getPriorityBadge(ticket.priority)}
               </div>
-              <p className="text-muted-foreground mt-1">
+              <h1 className="text-2xl font-bold tracking-tight mt-2">
                 {ticket.title}
-              </p>
+              </h1>
             </div>
             
-            {(user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.IT_ENGINEER) && (
+            {canChangeStatus && ticket.status !== TicketStatus.CLOSED && (
               <div className="flex gap-2 w-full sm:w-auto">
                 <Select 
                   value={selectedStatus} 
@@ -295,23 +334,20 @@ const TicketDetail = () => {
                   <SelectContent>
                     <SelectItem value={TicketStatus.OPEN}>Open</SelectItem>
                     <SelectItem value={TicketStatus.IN_PROGRESS}>In Progress</SelectItem>
-                    <SelectItem value={TicketStatus.PENDING}>Pending</SelectItem>
                     <SelectItem value={TicketStatus.RESOLVED}>Resolved</SelectItem>
-                    <SelectItem value={TicketStatus.CLOSED}>Closed</SelectItem>
                   </SelectContent>
                 </Select>
                 
-                {user?.role === UserRole.SUPER_ADMIN && (
+                {canAssign && (
                   <Select 
                     value={selectedEngineer} 
                     onValueChange={handleAssignEngineer}
                   >
-                    <SelectTrigger className="w-full sm:w-[140px]">
+                    <SelectTrigger className="w-full sm:w-[160px]">
                       <SelectValue placeholder="Assign" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="unassigned">Unassigned</SelectItem>
-                      {itEngineers.map((engineer) => (
+                      {engineers.map((engineer) => (
                         <SelectItem key={engineer.id} value={engineer.id}>
                           {engineer.name}
                         </SelectItem>
@@ -323,6 +359,35 @@ const TicketDetail = () => {
             )}
           </div>
         </div>
+
+        {/* Approve/Reject Banner for Resolved Tickets */}
+        {canApproveOrReject && (
+          <Card className="border-emerald-200 bg-emerald-50">
+            <CardContent className="py-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="h-6 w-6 text-emerald-600" />
+                  <div>
+                    <p className="font-medium">This ticket has been resolved</p>
+                    <p className="text-sm text-muted-foreground">
+                      Please verify the resolution and approve or reject it.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button onClick={handleApprove} className="bg-emerald-600 hover:bg-emerald-700">
+                    <Check className="mr-2 h-4 w-4" />
+                    Approve
+                  </Button>
+                  <Button onClick={handleReject} variant="destructive">
+                    <X className="mr-2 h-4 w-4" />
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         
         <div className="grid gap-6 md:grid-cols-3">
           <div className="md:col-span-2 space-y-6">
@@ -332,6 +397,44 @@ const TicketDetail = () => {
               </CardHeader>
               <CardContent>
                 <p className="whitespace-pre-line">{ticket.description}</p>
+              </CardContent>
+            </Card>
+
+            {/* Status Timeline */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Status Timeline</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {ticket.statusHistory.map((item, index) => (
+                    <div key={index} className="flex items-start gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className={`w-3 h-3 rounded-full ${
+                          item.status === TicketStatus.CLOSED ? 'bg-gray-500' :
+                          item.status === TicketStatus.RESOLVED ? 'bg-emerald-500' :
+                          item.status === TicketStatus.IN_PROGRESS ? 'bg-amber-500' :
+                          'bg-blue-500'
+                        }`} />
+                        {index < ticket.statusHistory.length - 1 && (
+                          <div className="w-0.5 h-8 bg-muted" />
+                        )}
+                      </div>
+                      <div className="flex-1 pb-4">
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(item.status)}
+                          <span className="text-sm text-muted-foreground">
+                            {format(item.changedAt, 'MMM d, yyyy h:mm a')}
+                          </span>
+                        </div>
+                        <p className="text-sm mt-1">
+                          by {item.changedBy.name}
+                          {item.reason && <span className="text-muted-foreground"> — {item.reason}</span>}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
             
@@ -369,25 +472,27 @@ const TicketDetail = () => {
                   )}
                 </div>
               </CardContent>
-              <CardFooter>
-                <div className="w-full space-y-2">
-                  <Textarea
-                    placeholder="Add a comment..."
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    rows={3}
-                  />
-                  <div className="flex justify-end">
-                    <Button 
-                      onClick={handleAddComment} 
-                      disabled={!newComment.trim() || isSubmittingComment}
-                    >
-                      <Send className="mr-2 h-4 w-4" />
-                      Submit
-                    </Button>
+              {ticket.status !== TicketStatus.CLOSED && (
+                <CardFooter>
+                  <div className="w-full space-y-2">
+                    <Textarea
+                      placeholder="Add a comment..."
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      rows={3}
+                    />
+                    <div className="flex justify-end">
+                      <Button 
+                        onClick={handleAddComment} 
+                        disabled={!newComment.trim() || isSubmittingComment}
+                      >
+                        <Send className="mr-2 h-4 w-4" />
+                        Submit
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </CardFooter>
+                </CardFooter>
+              )}
             </Card>
           </div>
           
@@ -454,7 +559,7 @@ const TicketDetail = () => {
                     <p className="text-sm font-medium text-muted-foreground">Created</p>
                     <div className="flex items-center gap-2 mt-1">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span>{format(ticket.createdAt, 'MMM d, yyyy')}</span>
+                      <span>{format(ticket.createdAt, 'MMM d, yyyy h:mm a')}</span>
                     </div>
                   </div>
                   
@@ -462,9 +567,34 @@ const TicketDetail = () => {
                     <p className="text-sm font-medium text-muted-foreground">Last Updated</p>
                     <div className="flex items-center gap-2 mt-1">
                       <Clock className="h-4 w-4 text-muted-foreground" />
-                      <span>{format(ticket.updatedAt, 'MMM d, yyyy')}</span>
+                      <span>{format(ticket.updatedAt, 'MMM d, yyyy h:mm a')}</span>
                     </div>
                   </div>
+
+                  {ticket.resolvedAt && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Resolved</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <CheckCircle className="h-4 w-4 text-emerald-500" />
+                        <span>{format(ticket.resolvedAt, 'MMM d, yyyy h:mm a')}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {ticket.closedAt && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Closed</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <CheckCircle className="h-4 w-4 text-gray-500" />
+                        <span>{format(ticket.closedAt, 'MMM d, yyyy h:mm a')}</span>
+                      </div>
+                      {ticket.closeReason && (
+                        <Badge variant="outline" className="mt-1">
+                          {ticket.closeReason === 'AUTO_TIMEOUT' ? 'Auto-closed (72h timeout)' : 'Approved by requester'}
+                        </Badge>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

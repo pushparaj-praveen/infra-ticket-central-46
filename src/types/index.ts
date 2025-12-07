@@ -1,14 +1,13 @@
 
 export enum UserRole {
   SUPER_ADMIN = "SUPER_ADMIN",
-  IT_ENGINEER = "IT_ENGINEER",
-  DEPARTMENT_USER = "DEPARTMENT_USER"
+  ENGINEER = "ENGINEER",
+  EMPLOYEE = "EMPLOYEE"
 }
 
 export enum TicketStatus {
   OPEN = "OPEN",
   IN_PROGRESS = "IN_PROGRESS",
-  PENDING = "PENDING",
   RESOLVED = "RESOLVED",
   CLOSED = "CLOSED"
 }
@@ -20,6 +19,11 @@ export enum TicketPriority {
   CRITICAL = "CRITICAL"
 }
 
+export enum CloseReason {
+  APPROVED = "APPROVED",
+  AUTO_TIMEOUT = "AUTO_TIMEOUT"
+}
+
 export interface User {
   id: string;
   name: string;
@@ -27,6 +31,13 @@ export interface User {
   role: UserRole;
   department?: string;
   avatarUrl?: string;
+}
+
+export interface StatusHistoryItem {
+  status: TicketStatus;
+  changedAt: Date;
+  changedBy: User;
+  reason?: string;
 }
 
 export interface Ticket {
@@ -37,10 +48,15 @@ export interface Ticket {
   priority: TicketPriority;
   createdAt: Date;
   updatedAt: Date;
+  resolvedAt?: Date;
+  closedAt?: Date;
+  closeReason?: CloseReason;
   createdBy: User;
   assignedTo?: User;
   department: string;
   category: string;
+  statusHistory: StatusHistoryItem[];
+  attachments?: Attachment[];
 }
 
 export interface Comment {
@@ -49,6 +65,15 @@ export interface Comment {
   createdAt: Date;
   createdBy: User;
   ticketId: string;
+}
+
+export interface Attachment {
+  id: string;
+  name: string;
+  url: string;
+  size: number;
+  type: string;
+  uploadedAt: Date;
 }
 
 export interface Department {
