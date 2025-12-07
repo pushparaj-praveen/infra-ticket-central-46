@@ -7,57 +7,71 @@ import {
   Category, 
   UserRole, 
   TicketStatus, 
-  TicketPriority 
+  TicketPriority,
+  CloseReason,
+  StatusHistoryItem
 } from "../types";
 
-// Mock Users
+// Mock Users - Per MVP: 2 Super Admins (hardcoded fallback for all assignments)
 export const users: User[] = [
   {
     id: "1",
-    name: "John Admin",
-    email: "admin@example.com",
+    name: "Super Admin A",
+    email: "admin.a@example.com",
     role: UserRole.SUPER_ADMIN,
-    avatarUrl: "https://ui-avatars.com/api/?name=John+Admin&background=0D8ABC&color=fff"
+    avatarUrl: "https://ui-avatars.com/api/?name=Super+Admin+A&background=8B5CF6&color=fff"
   },
   {
     id: "2",
-    name: "Alice Engineer",
-    email: "alice@example.com",
-    role: UserRole.IT_ENGINEER,
-    avatarUrl: "https://ui-avatars.com/api/?name=Alice+Engineer&background=0D8ABC&color=fff"
+    name: "Super Admin B",
+    email: "admin.b@example.com",
+    role: UserRole.SUPER_ADMIN,
+    avatarUrl: "https://ui-avatars.com/api/?name=Super+Admin+B&background=8B5CF6&color=fff"
   },
   {
     id: "3",
-    name: "Bob Engineer",
-    email: "bob@example.com",
-    role: UserRole.IT_ENGINEER,
-    avatarUrl: "https://ui-avatars.com/api/?name=Bob+Engineer&background=0D8ABC&color=fff"
+    name: "Alice Engineer",
+    email: "alice@example.com",
+    role: UserRole.ENGINEER,
+    avatarUrl: "https://ui-avatars.com/api/?name=Alice+Engineer&background=0EA5E9&color=fff"
   },
   {
     id: "4",
-    name: "Carol Marketing",
-    email: "carol@example.com",
-    role: UserRole.DEPARTMENT_USER,
-    department: "Marketing",
-    avatarUrl: "https://ui-avatars.com/api/?name=Carol+Marketing&background=0D8ABC&color=fff"
+    name: "Bob Engineer",
+    email: "bob@example.com",
+    role: UserRole.ENGINEER,
+    avatarUrl: "https://ui-avatars.com/api/?name=Bob+Engineer&background=0EA5E9&color=fff"
   },
   {
     id: "5",
-    name: "Dave Finance",
-    email: "dave@example.com",
-    role: UserRole.DEPARTMENT_USER,
-    department: "Finance",
-    avatarUrl: "https://ui-avatars.com/api/?name=Dave+Finance&background=0D8ABC&color=fff"
+    name: "Carol Marketing",
+    email: "carol@example.com",
+    role: UserRole.EMPLOYEE,
+    department: "Marketing",
+    avatarUrl: "https://ui-avatars.com/api/?name=Carol+Marketing&background=10B981&color=fff"
   },
   {
     id: "6",
+    name: "Dave Finance",
+    email: "dave@example.com",
+    role: UserRole.EMPLOYEE,
+    department: "Finance",
+    avatarUrl: "https://ui-avatars.com/api/?name=Dave+Finance&background=10B981&color=fff"
+  },
+  {
+    id: "7",
     name: "Eve HR",
     email: "eve@example.com",
-    role: UserRole.DEPARTMENT_USER,
+    role: UserRole.EMPLOYEE,
     department: "Human Resources",
-    avatarUrl: "https://ui-avatars.com/api/?name=Eve+HR&background=0D8ABC&color=fff"
+    avatarUrl: "https://ui-avatars.com/api/?name=Eve+HR&background=10B981&color=fff"
   }
 ];
+
+// Get Super Admins for auto-assignment (per MVP spec)
+export const getSuperAdmins = (): User[] => {
+  return users.filter(u => u.role === UserRole.SUPER_ADMIN);
+};
 
 // Mock Departments
 export const departments: Department[] = [
@@ -79,109 +93,172 @@ export const categories: Category[] = [
   { id: "6", name: "Other" }
 ];
 
-// Generate a set of mock tickets
+// Generate a set of mock tickets with status history
 export const tickets: Ticket[] = [
   {
-    id: "1",
+    id: "TKT-001",
     title: "Can't access my email",
-    description: "I'm unable to login to my company email since this morning.",
+    description: "I'm unable to login to my company email since this morning. The error says 'Invalid credentials' but I'm sure my password is correct.",
     status: TicketStatus.OPEN,
     priority: TicketPriority.HIGH,
-    createdAt: new Date(2023, 3, 15),
-    updatedAt: new Date(2023, 3, 15),
-    createdBy: users[3], // Carol from Marketing
+    createdAt: new Date(2024, 11, 1, 9, 30),
+    updatedAt: new Date(2024, 11, 1, 9, 30),
+    createdBy: users[4],
+    assignedTo: users[0], // Auto-assigned to Super Admin A
     department: "Marketing",
-    category: "Email"
+    category: "Email",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 11, 1, 9, 30), changedBy: users[4] }
+    ]
   },
   {
-    id: "2",
+    id: "TKT-002",
     title: "Need new monitor",
-    description: "My current monitor has a crack and needs replacement.",
+    description: "My current monitor has a crack and needs replacement. The crack is affecting visibility of text.",
     status: TicketStatus.IN_PROGRESS,
     priority: TicketPriority.MEDIUM,
-    createdAt: new Date(2023, 3, 10),
-    updatedAt: new Date(2023, 3, 16),
-    createdBy: users[4], // Dave from Finance
-    assignedTo: users[1], // Alice Engineer
+    createdAt: new Date(2024, 10, 28, 14, 0),
+    updatedAt: new Date(2024, 10, 29, 10, 15),
+    createdBy: users[5],
+    assignedTo: users[2],
     department: "Finance",
-    category: "Hardware"
+    category: "Hardware",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 10, 28, 14, 0), changedBy: users[5] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 10, 29, 10, 15), changedBy: users[2] }
+    ]
   },
   {
-    id: "3",
+    id: "TKT-003",
     title: "Software installation request",
-    description: "Need Adobe Creative Suite installed on my machine.",
+    description: "Need Adobe Creative Suite installed on my machine for the upcoming campaign projects.",
     status: TicketStatus.RESOLVED,
     priority: TicketPriority.LOW,
-    createdAt: new Date(2023, 3, 5),
-    updatedAt: new Date(2023, 3, 12),
-    createdBy: users[3], // Carol from Marketing
-    assignedTo: users[2], // Bob Engineer
+    createdAt: new Date(2024, 10, 20, 11, 0),
+    updatedAt: new Date(2024, 10, 25, 16, 30),
+    resolvedAt: new Date(2024, 10, 25, 16, 30),
+    createdBy: users[4],
+    assignedTo: users[3],
     department: "Marketing",
-    category: "Software"
+    category: "Software",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 10, 20, 11, 0), changedBy: users[4] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 10, 22, 9, 0), changedBy: users[3] },
+      { status: TicketStatus.RESOLVED, changedAt: new Date(2024, 10, 25, 16, 30), changedBy: users[3], reason: "Installation completed successfully" }
+    ]
   },
   {
-    id: "4",
+    id: "TKT-004",
     title: "VPN not connecting",
-    description: "Unable to connect to the company VPN when working remotely.",
-    status: TicketStatus.PENDING,
-    priority: TicketPriority.HIGH,
-    createdAt: new Date(2023, 3, 14),
-    updatedAt: new Date(2023, 3, 15),
-    createdBy: users[5], // Eve from HR
-    assignedTo: users[2], // Bob Engineer
-    department: "Human Resources",
-    category: "Network"
-  },
-  {
-    id: "5",
-    title: "Password reset",
-    description: "Forgot my password to the HR portal.",
-    status: TicketStatus.CLOSED,
-    priority: TicketPriority.MEDIUM,
-    createdAt: new Date(2023, 3, 8),
-    updatedAt: new Date(2023, 3, 9),
-    createdBy: users[5], // Eve from HR
-    assignedTo: users[1], // Alice Engineer
-    department: "Human Resources",
-    category: "Account"
-  },
-  {
-    id: "6",
-    title: "Printer not working",
-    description: "The shared printer on the 2nd floor is not responding.",
-    status: TicketStatus.OPEN,
-    priority: TicketPriority.LOW,
-    createdAt: new Date(2023, 3, 16),
-    updatedAt: new Date(2023, 3, 16),
-    createdBy: users[4], // Dave from Finance
-    department: "Finance",
-    category: "Hardware"
-  },
-  {
-    id: "7",
-    title: "New employee setup",
-    description: "New marketing associate starting Monday needs full system setup.",
+    description: "Unable to connect to the company VPN when working remotely. Getting timeout errors.",
     status: TicketStatus.IN_PROGRESS,
     priority: TicketPriority.HIGH,
-    createdAt: new Date(2023, 3, 12),
-    updatedAt: new Date(2023, 3, 15),
-    createdBy: users[3], // Carol from Marketing
-    assignedTo: users[1], // Alice Engineer
-    department: "Marketing",
-    category: "Other"
+    createdAt: new Date(2024, 11, 2, 8, 45),
+    updatedAt: new Date(2024, 11, 2, 11, 0),
+    createdBy: users[6],
+    assignedTo: users[3],
+    department: "Human Resources",
+    category: "Network",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 11, 2, 8, 45), changedBy: users[6] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 11, 2, 11, 0), changedBy: users[3] }
+    ]
   },
   {
-    id: "8",
-    title: "File server access",
-    description: "Need access to the department file server.",
+    id: "TKT-005",
+    title: "Password reset",
+    description: "Forgot my password to the HR portal and need it reset.",
     status: TicketStatus.CLOSED,
     priority: TicketPriority.MEDIUM,
-    createdAt: new Date(2023, 3, 1),
-    updatedAt: new Date(2023, 3, 3),
-    createdBy: users[5], // Eve from HR
-    assignedTo: users[2], // Bob Engineer
+    createdAt: new Date(2024, 10, 15, 10, 0),
+    updatedAt: new Date(2024, 10, 16, 14, 0),
+    resolvedAt: new Date(2024, 10, 15, 16, 0),
+    closedAt: new Date(2024, 10, 16, 14, 0),
+    closeReason: CloseReason.APPROVED,
+    createdBy: users[6],
+    assignedTo: users[2],
     department: "Human Resources",
-    category: "Account"
+    category: "Account",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 10, 15, 10, 0), changedBy: users[6] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 10, 15, 11, 0), changedBy: users[2] },
+      { status: TicketStatus.RESOLVED, changedAt: new Date(2024, 10, 15, 16, 0), changedBy: users[2], reason: "Password reset completed" },
+      { status: TicketStatus.CLOSED, changedAt: new Date(2024, 10, 16, 14, 0), changedBy: users[6], reason: "Approved by requester" }
+    ]
+  },
+  {
+    id: "TKT-006",
+    title: "Printer not working",
+    description: "The shared printer on the 2nd floor is not responding. Tried restarting but no luck.",
+    status: TicketStatus.OPEN,
+    priority: TicketPriority.LOW,
+    createdAt: new Date(2024, 11, 3, 13, 30),
+    updatedAt: new Date(2024, 11, 3, 13, 30),
+    createdBy: users[5],
+    assignedTo: users[1], // Auto-assigned to Super Admin B
+    department: "Finance",
+    category: "Hardware",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 11, 3, 13, 30), changedBy: users[5] }
+    ]
+  },
+  {
+    id: "TKT-007",
+    title: "New employee setup",
+    description: "New marketing associate starting Monday needs full system setup including email, software, and hardware.",
+    status: TicketStatus.IN_PROGRESS,
+    priority: TicketPriority.HIGH,
+    createdAt: new Date(2024, 11, 1, 15, 0),
+    updatedAt: new Date(2024, 11, 2, 9, 0),
+    createdBy: users[4],
+    assignedTo: users[2],
+    department: "Marketing",
+    category: "Other",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 11, 1, 15, 0), changedBy: users[4] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 11, 2, 9, 0), changedBy: users[2] }
+    ]
+  },
+  {
+    id: "TKT-008",
+    title: "File server access",
+    description: "Need access to the department file server for quarterly reports.",
+    status: TicketStatus.CLOSED,
+    priority: TicketPriority.MEDIUM,
+    createdAt: new Date(2024, 10, 10, 9, 0),
+    updatedAt: new Date(2024, 10, 14, 9, 0),
+    resolvedAt: new Date(2024, 10, 11, 14, 0),
+    closedAt: new Date(2024, 10, 14, 9, 0),
+    closeReason: CloseReason.AUTO_TIMEOUT,
+    createdBy: users[6],
+    assignedTo: users[3],
+    department: "Human Resources",
+    category: "Account",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 10, 10, 9, 0), changedBy: users[6] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 10, 10, 11, 0), changedBy: users[3] },
+      { status: TicketStatus.RESOLVED, changedAt: new Date(2024, 10, 11, 14, 0), changedBy: users[3] },
+      { status: TicketStatus.CLOSED, changedAt: new Date(2024, 10, 14, 9, 0), changedBy: users[0], reason: "Auto-closed due to inactivity" }
+    ]
+  },
+  {
+    id: "TKT-009",
+    title: "Slow internet connection",
+    description: "My internet has been very slow for the past 2 days. Affecting my ability to attend video calls.",
+    status: TicketStatus.RESOLVED,
+    priority: TicketPriority.CRITICAL,
+    createdAt: new Date(2024, 11, 4, 8, 0),
+    updatedAt: new Date(2024, 11, 5, 10, 0),
+    resolvedAt: new Date(2024, 11, 5, 10, 0),
+    createdBy: users[5],
+    assignedTo: users[2],
+    department: "Finance",
+    category: "Network",
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(2024, 11, 4, 8, 0), changedBy: users[5] },
+      { status: TicketStatus.IN_PROGRESS, changedAt: new Date(2024, 11, 4, 9, 30), changedBy: users[2] },
+      { status: TicketStatus.RESOLVED, changedAt: new Date(2024, 11, 5, 10, 0), changedBy: users[2], reason: "Network cable replaced, issue resolved" }
+    ]
   }
 ];
 
@@ -189,59 +266,66 @@ export const tickets: Ticket[] = [
 export const comments: Comment[] = [
   {
     id: "1",
-    content: "I've assigned this to Alice for investigation.",
-    createdAt: new Date(2023, 3, 15, 10, 30),
-    createdBy: users[0], // John Admin
-    ticketId: "1"
+    content: "I've assigned this to Alice for investigation. Will prioritize since it's affecting work.",
+    createdAt: new Date(2024, 11, 1, 10, 0),
+    createdBy: users[0],
+    ticketId: "TKT-001"
   },
   {
     id: "2",
-    content: "I'm looking into this issue. Will update soon.",
-    createdAt: new Date(2023, 3, 15, 11, 45),
-    createdBy: users[1], // Alice Engineer
-    ticketId: "1"
+    content: "I'm looking into this issue. Can you confirm if other email clients work?",
+    createdAt: new Date(2024, 11, 1, 10, 30),
+    createdBy: users[2],
+    ticketId: "TKT-001"
   },
   {
     id: "3",
-    content: "Ordered a new monitor. Should arrive by Friday.",
-    createdAt: new Date(2023, 3, 16, 9, 15),
-    createdBy: users[1], // Alice Engineer
-    ticketId: "2"
+    content: "Ordered a new monitor. Should arrive by Friday. Will schedule installation.",
+    createdAt: new Date(2024, 10, 29, 11, 0),
+    createdBy: users[2],
+    ticketId: "TKT-002"
   },
   {
     id: "4",
-    content: "Installation completed. Please verify it works for you.",
-    createdAt: new Date(2023, 3, 12, 14, 20),
-    createdBy: users[2], // Bob Engineer
-    ticketId: "3"
+    content: "Installation completed. Adobe Creative Suite is now available. Please verify it works for you.",
+    createdAt: new Date(2024, 10, 25, 16, 0),
+    createdBy: users[3],
+    ticketId: "TKT-003"
   },
   {
     id: "5",
-    content: "I've checked and it's working fine now. Thanks!",
-    createdAt: new Date(2023, 3, 12, 16, 5),
-    createdBy: users[3], // Carol Marketing
-    ticketId: "3"
+    content: "I've checked and it's working fine now. All apps launch correctly. Thanks!",
+    createdAt: new Date(2024, 10, 25, 16, 45),
+    createdBy: users[4],
+    ticketId: "TKT-003"
   },
   {
     id: "6",
-    content: "There seems to be an issue with the VPN server. Working on it.",
-    createdAt: new Date(2023, 3, 15, 13, 10),
-    createdBy: users[2], // Bob Engineer
-    ticketId: "4"
+    content: "There seems to be an issue with the VPN server configuration. Working on it with the network team.",
+    createdAt: new Date(2024, 11, 2, 12, 0),
+    createdBy: users[3],
+    ticketId: "TKT-004"
   },
   {
     id: "7",
-    content: "Waiting for IT security approval to reset your password.",
-    createdAt: new Date(2023, 3, 8, 15, 30),
-    createdBy: users[1], // Alice Engineer
-    ticketId: "5"
+    content: "Password has been reset. Check your email for the temporary password and instructions to set a new one.",
+    createdAt: new Date(2024, 10, 15, 15, 30),
+    createdBy: users[2],
+    ticketId: "TKT-005"
   },
   {
     id: "8",
-    content: "Password has been reset. Check your email for instructions.",
-    createdAt: new Date(2023, 3, 9, 10, 0),
-    createdBy: users[1], // Alice Engineer
-    ticketId: "5"
+    content: "Working! Thanks for the quick turnaround.",
+    createdAt: new Date(2024, 10, 16, 9, 0),
+    createdBy: users[6],
+    ticketId: "TKT-005"
+  },
+  {
+    id: "9",
+    content: "Network cable was faulty. Replaced with a new one. Please confirm if the speed is better now.",
+    createdAt: new Date(2024, 11, 5, 10, 0),
+    createdBy: users[2],
+    ticketId: "TKT-009"
   }
 ];
 
@@ -250,7 +334,6 @@ export let currentUser: User | null = null;
 
 // Function to simulate login
 export const loginUser = (email: string, password: string): User | null => {
-  // For demo, any password will work
   const user = users.find(u => u.email === email);
   if (user) {
     currentUser = user;
@@ -307,7 +390,7 @@ export const getTicketById = (id: string): Ticket | undefined => {
   return tickets.find(t => t.id === id);
 };
 
-// Function to create a new ticket
+// Function to create a new ticket - Per MVP: Auto-assigns to both Super Admins
 export const createTicket = (
   title: string,
   description: string,
@@ -319,8 +402,11 @@ export const createTicket = (
   const createdBy = users.find(u => u.id === createdById);
   if (!createdBy) throw new Error("User not found");
   
+  const superAdmins = getSuperAdmins();
+  const assignedAdmin = superAdmins[0]; // Assign to Super Admin A by default
+  
   const newTicket: Ticket = {
-    id: (tickets.length + 1).toString(),
+    id: `TKT-${String(tickets.length + 1).padStart(3, '0')}`,
     title,
     description,
     status: TicketStatus.OPEN,
@@ -328,8 +414,12 @@ export const createTicket = (
     createdAt: new Date(),
     updatedAt: new Date(),
     createdBy,
+    assignedTo: assignedAdmin, // Auto-assign to Super Admin
     department,
-    category
+    category,
+    statusHistory: [
+      { status: TicketStatus.OPEN, changedAt: new Date(), changedBy: createdBy }
+    ]
   };
   
   tickets.push(newTicket);
@@ -357,23 +447,68 @@ export const updateTicket = (
 // Function to assign a ticket
 export const assignTicket = (
   ticketId: string,
-  engineerId: string
+  assigneeId: string
 ): Ticket => {
-  const engineer = users.find(u => u.id === engineerId && u.role === UserRole.IT_ENGINEER);
-  if (!engineer) throw new Error("Engineer not found");
+  const assignee = users.find(u => u.id === assigneeId);
+  if (!assignee) throw new Error("User not found");
   
   return updateTicket(ticketId, {
-    assignedTo: engineer,
-    status: TicketStatus.IN_PROGRESS
+    assignedTo: assignee
   });
 };
 
-// Function to change ticket status
+// Function to change ticket status with proper workflow enforcement
 export const changeTicketStatus = (
   ticketId: string,
-  status: TicketStatus
+  status: TicketStatus,
+  changedBy: User,
+  reason?: string
 ): Ticket => {
-  return updateTicket(ticketId, { status });
+  const ticket = getTicketById(ticketId);
+  if (!ticket) throw new Error("Ticket not found");
+  
+  const historyItem: StatusHistoryItem = {
+    status,
+    changedAt: new Date(),
+    changedBy,
+    reason
+  };
+  
+  const updates: Partial<Ticket> = {
+    status,
+    statusHistory: [...ticket.statusHistory, historyItem]
+  };
+  
+  // Set resolvedAt if moving to RESOLVED
+  if (status === TicketStatus.RESOLVED) {
+    updates.resolvedAt = new Date();
+  }
+  
+  // Set closedAt and closeReason if moving to CLOSED
+  if (status === TicketStatus.CLOSED) {
+    updates.closedAt = new Date();
+    updates.closeReason = reason === "Auto-closed due to inactivity" 
+      ? CloseReason.AUTO_TIMEOUT 
+      : CloseReason.APPROVED;
+  }
+  
+  return updateTicket(ticketId, updates);
+};
+
+// Function to approve a resolved ticket (raiser action)
+export const approveTicket = (ticketId: string, raiserId: string): Ticket => {
+  const raiser = users.find(u => u.id === raiserId);
+  if (!raiser) throw new Error("User not found");
+  
+  return changeTicketStatus(ticketId, TicketStatus.CLOSED, raiser, "Approved by requester");
+};
+
+// Function to reject a resolved ticket (raiser action)
+export const rejectTicket = (ticketId: string, raiserId: string): Ticket => {
+  const raiser = users.find(u => u.id === raiserId);
+  if (!raiser) throw new Error("User not found");
+  
+  return changeTicketStatus(ticketId, TicketStatus.IN_PROGRESS, raiser, "Rejected by requester - reopened");
 };
 
 // Function to get comments for a ticket
@@ -408,11 +543,28 @@ export const getTicketStats = () => {
   const totalTickets = tickets.length;
   const openTickets = tickets.filter(t => t.status === TicketStatus.OPEN).length;
   const inProgressTickets = tickets.filter(t => t.status === TicketStatus.IN_PROGRESS).length;
-  const pendingTickets = tickets.filter(t => t.status === TicketStatus.PENDING).length;
   const resolvedTickets = tickets.filter(t => t.status === TicketStatus.RESOLVED).length;
   const closedTickets = tickets.filter(t => t.status === TicketStatus.CLOSED).length;
   
-  const highPriorityTickets = tickets.filter(t => t.priority === TicketPriority.HIGH || t.priority === TicketPriority.CRITICAL).length;
+  const highPriorityTickets = tickets.filter(t => 
+    t.priority === TicketPriority.HIGH || t.priority === TicketPriority.CRITICAL
+  ).length;
+  
+  // Tickets by status for donut chart
+  const ticketsByStatus = [
+    { name: "Open", count: openTickets, color: "#3B82F6" },
+    { name: "In Progress", count: inProgressTickets, color: "#F59E0B" },
+    { name: "Resolved", count: resolvedTickets, color: "#10B981" },
+    { name: "Closed", count: closedTickets, color: "#6B7280" }
+  ];
+  
+  // Tickets by priority for bar chart
+  const ticketsByPriority = [
+    { name: "Low", count: tickets.filter(t => t.priority === TicketPriority.LOW).length, color: "#10B981" },
+    { name: "Medium", count: tickets.filter(t => t.priority === TicketPriority.MEDIUM).length, color: "#3B82F6" },
+    { name: "High", count: tickets.filter(t => t.priority === TicketPriority.HIGH).length, color: "#F97316" },
+    { name: "Critical", count: tickets.filter(t => t.priority === TicketPriority.CRITICAL).length, color: "#EF4444" }
+  ];
   
   // Get tickets per department
   const ticketsPerDepartment = departments.map(dept => ({
@@ -426,26 +578,77 @@ export const getTicketStats = () => {
     count: tickets.filter(t => t.category === cat.name).length
   }));
   
-  // Get tickets resolved by each engineer
-  const engineers = users.filter(u => u.role === UserRole.IT_ENGINEER);
-  const ticketsPerEngineer = engineers.map(eng => ({
-    name: eng.name,
-    count: tickets.filter(t => 
-      t.assignedTo?.id === eng.id && 
-      (t.status === TicketStatus.RESOLVED || t.status === TicketStatus.CLOSED)
-    ).length
-  }));
+  // Get tickets resolved by each engineer (for Engineer Activity table)
+  const engineers = users.filter(u => u.role === UserRole.ENGINEER);
+  const engineerActivity = engineers.map(eng => {
+    const assignedTickets = tickets.filter(t => t.assignedTo?.id === eng.id);
+    const resolvedThisMonth = assignedTickets.filter(t => 
+      (t.status === TicketStatus.RESOLVED || t.status === TicketStatus.CLOSED) &&
+      t.resolvedAt && 
+      t.resolvedAt.getMonth() === new Date().getMonth()
+    ).length;
+    const totalResolved = assignedTickets.filter(t => 
+      t.status === TicketStatus.RESOLVED || t.status === TicketStatus.CLOSED
+    ).length;
+    const inProgress = assignedTickets.filter(t => t.status === TicketStatus.IN_PROGRESS).length;
+    
+    return {
+      id: eng.id,
+      name: eng.name,
+      avatarUrl: eng.avatarUrl,
+      resolvedThisMonth,
+      totalResolved,
+      inProgress,
+      totalAssigned: assignedTickets.length
+    };
+  });
   
   return {
     totalTickets,
     openTickets,
     inProgressTickets,
-    pendingTickets,
     resolvedTickets,
     closedTickets,
     highPriorityTickets,
+    ticketsByStatus,
+    ticketsByPriority,
     ticketsPerDepartment,
     ticketsPerCategory,
-    ticketsPerEngineer
+    engineerActivity
   };
+};
+
+// Export tickets to CSV
+export const exportTicketsToCSV = (ticketsToExport: Ticket[]): string => {
+  const headers = [
+    'Ticket ID',
+    'Title',
+    'Status',
+    'Priority',
+    'Department',
+    'Category',
+    'Created By',
+    'Assigned To',
+    'Created At',
+    'Resolved At',
+    'Closed At',
+    'Close Reason'
+  ];
+  
+  const rows = ticketsToExport.map(t => [
+    t.id,
+    `"${t.title.replace(/"/g, '""')}"`,
+    t.status,
+    t.priority,
+    t.department,
+    t.category,
+    t.createdBy.name,
+    t.assignedTo?.name || 'Unassigned',
+    t.createdAt.toISOString(),
+    t.resolvedAt?.toISOString() || '',
+    t.closedAt?.toISOString() || '',
+    t.closeReason || ''
+  ]);
+  
+  return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
 };

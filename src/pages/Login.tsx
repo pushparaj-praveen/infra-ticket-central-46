@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { TicketIcon, User, Users } from 'lucide-react';
+import { TicketIcon, User, Users, Shield } from 'lucide-react';
 import { users } from '@/data/mockData';
 import { UserRole } from '@/types';
 
@@ -31,32 +31,26 @@ const Login = () => {
     }
   };
 
+  const employees = users.filter(u => u.role === UserRole.EMPLOYEE);
+  const engineers = users.filter(u => u.role === UserRole.ENGINEER);
+  const admins = users.filter(u => u.role === UserRole.SUPER_ADMIN);
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 px-4">
       <div className="max-w-md w-full">
         <div className="flex flex-col items-center mb-6">
-          <div className="flex items-center justify-center h-12 w-12 rounded-md bg-primary mb-2">
-            <TicketIcon className="h-8 w-8 text-white" />
+          <div className="flex items-center justify-center h-14 w-14 rounded-xl bg-primary shadow-lg mb-3">
+            <TicketIcon className="h-8 w-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold text-center">IT Ticket Central</h1>
-          <p className="text-gray-500 text-center mt-1">Infrastructure Team Ticketing System</p>
-          <div className="flex items-center gap-2 mt-3">
-            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 px-3">
-              <User className="h-3 w-3 mr-1" />
-              Employee Portal
-            </Badge>
-            <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200 px-3">
-              <Users className="h-3 w-3 mr-1" />
-              IT Support
-            </Badge>
-          </div>
+          <h1 className="text-2xl font-bold text-center">IT Support Portal</h1>
+          <p className="text-muted-foreground text-center mt-1">Centralized IT Ticketing System</p>
         </div>
         
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign In</CardTitle>
+        <Card className="shadow-xl border-0">
+          <CardHeader className="text-center">
+            <CardTitle>Welcome Back</CardTitle>
             <CardDescription>
-              Enter your credentials to access the dashboard
+              Sign in to access the support portal
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -74,9 +68,7 @@ const Login = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password</Label>
-                  </div>
+                  <Label htmlFor="password">Password</Label>
                   <Input
                     id="password"
                     placeholder="Enter your password"
@@ -97,74 +89,110 @@ const Login = () => {
             </form>
           </CardContent>
           <CardFooter className="flex-col space-y-4">
-            <div className="text-sm text-muted-foreground">
-                <p className="text-center mb-3">Choose your account type:</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="flex flex-col py-3 h-auto space-y-1 hover:bg-blue-50 hover:border-blue-200 border-blue-100"
-                    onClick={() => setEmail("carol@example.com")}
-                  >
-                    <User className="h-5 w-5 text-blue-500 mb-1" />
-                    <span className="text-sm font-medium">Employee</span>
-                    <span className="text-xs text-muted-foreground">Raise a support ticket</span>
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="flex flex-col py-3 h-auto space-y-1 hover:bg-purple-50 hover:border-purple-200 border-purple-100"
-                    onClick={() => setEmail("alice@example.com")}
-                  >
-                    <Users className="h-5 w-5 text-purple-500 mb-1" />
-                    <span className="text-sm font-medium">IT Support</span>
-                    <span className="text-xs text-muted-foreground">Manage tickets</span>
-                  </Button>
-                </div>
+            <div className="w-full">
+              <p className="text-sm text-center text-muted-foreground mb-4">Quick login (Demo accounts)</p>
+              
+              {/* Role Selection Cards */}
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                <Button 
+                  variant="outline" 
+                  className="flex flex-col h-auto py-4 hover:bg-emerald-50 hover:border-emerald-300 group"
+                  onClick={() => setEmail("carol@example.com")}
+                >
+                  <User className="h-6 w-6 text-emerald-500 mb-2" />
+                  <span className="text-xs font-medium">Employee</span>
+                  <span className="text-[10px] text-muted-foreground">Raise tickets</span>
+                </Button>
                 
-                <details className="mt-4">
-                  <summary className="text-xs cursor-pointer text-center text-muted-foreground">More login options</summary>
-                  <div className="mt-4">
-                    <h3 className="text-xs font-medium mb-2">Employee Accounts:</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                      {users.filter(user => user.role === UserRole.DEPARTMENT_USER).map((user) => (
-                        <Button 
-                          key={user.id} 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => setEmail(user.email)}
-                          className="text-xs h-auto py-1 justify-start"
-                        >
-                          <span className="truncate">{user.name}</span>
-                          <span className="text-xs text-muted-foreground ml-1">({user.department})</span>
-                        </Button>
-                      ))}
+                <Button 
+                  variant="outline" 
+                  className="flex flex-col h-auto py-4 hover:bg-blue-50 hover:border-blue-300 group"
+                  onClick={() => setEmail("alice@example.com")}
+                >
+                  <Users className="h-6 w-6 text-blue-500 mb-2" />
+                  <span className="text-xs font-medium">Engineer</span>
+                  <span className="text-[10px] text-muted-foreground">Resolve tickets</span>
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="flex flex-col h-auto py-4 hover:bg-purple-50 hover:border-purple-300 group"
+                  onClick={() => setEmail("admin.a@example.com")}
+                >
+                  <Shield className="h-6 w-6 text-purple-500 mb-2" />
+                  <span className="text-xs font-medium">Admin</span>
+                  <span className="text-[10px] text-muted-foreground">Full access</span>
+                </Button>
+              </div>
+              
+              <details className="text-sm">
+                <summary className="cursor-pointer text-center text-muted-foreground hover:text-foreground transition-colors">
+                  View all demo accounts
+                </summary>
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge className="bg-emerald-100 text-emerald-700">Employee</Badge>
                     </div>
-                    
-                    <h3 className="text-xs font-medium mb-2">Admin Accounts:</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {users.filter(user => user.role !== UserRole.DEPARTMENT_USER).map((user) => (
+                    <div className="grid grid-cols-1 gap-1">
+                      {employees.map(user => (
                         <Button 
-                          key={user.id} 
-                          variant="outline" 
+                          key={user.id}
+                          variant="ghost"
                           size="sm"
+                          className="justify-start h-auto py-1 text-xs"
                           onClick={() => setEmail(user.email)}
-                          className="text-xs h-auto py-1"
                         >
-                          {user.role.split('_').map(word => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')}
+                          {user.name} <span className="text-muted-foreground ml-1">({user.department})</span>
                         </Button>
                       ))}
                     </div>
                   </div>
-                </details>
-                <p className="text-center text-xs mt-3">(Use any password for login)</p>
-                <div className="mt-4 text-center">
-                  <p className="text-xs text-blue-600">
-                    Employees can easily create new tickets after login by clicking on "New Ticket" in the dashboard
-                  </p>
+                  
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge className="bg-blue-100 text-blue-700">Engineer</Badge>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {engineers.map(user => (
+                        <Button 
+                          key={user.id}
+                          variant="ghost"
+                          size="sm"
+                          className="justify-start h-auto py-1 text-xs"
+                          onClick={() => setEmail(user.email)}
+                        >
+                          {user.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge className="bg-purple-100 text-purple-700">Super Admin</Badge>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {admins.map(user => (
+                        <Button 
+                          key={user.id}
+                          variant="ghost"
+                          size="sm"
+                          className="justify-start h-auto py-1 text-xs"
+                          onClick={() => setEmail(user.email)}
+                        >
+                          {user.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </details>
+              
+              <p className="text-center text-xs text-muted-foreground mt-4">
+                Use any password for demo login
+              </p>
+            </div>
           </CardFooter>
         </Card>
       </div>

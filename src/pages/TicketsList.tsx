@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -24,7 +25,7 @@ import {
   Ticket, 
   UserRole 
 } from '@/types';
-import { getTickets } from '@/data/mockData';
+import { getTickets, exportTicketsToCSV } from '@/data/mockData';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   TicketIcon, 
@@ -34,7 +35,8 @@ import {
   MoreHorizontal,
   CheckCircle,
   AlertCircle,
-  Clock
+  Clock,
+  Download
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -52,11 +54,13 @@ import {
 } from "@/components/ui/tooltip";
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 const TicketsList = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all_statuses');
@@ -69,19 +73,16 @@ const TicketsList = () => {
   useEffect(() => {
     let filteredTickets: Ticket[] = [];
     
-    // Get initial filter from location state if exists
     const initialFilter = location.state?.filter;
     
-    if (initialFilter === 'assigned' && user?.role === UserRole.IT_ENGINEER) {
-      // Show tickets assigned to this engineer
+    if (initialFilter === 'assigned' && (user?.role === UserRole.ENGINEER || user?.role === UserRole.SUPER_ADMIN)) {
       filteredTickets = getTickets(
         statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
         priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined,
         undefined,
         user.id
       );
-    } else if (initialFilter === 'created' && user?.role === UserRole.DEPARTMENT_USER) {
-      // Show tickets created by this user
+    } else if (initialFilter === 'created' && user?.role === UserRole.EMPLOYEE) {
       filteredTickets = getTickets(
         statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
         priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined,
@@ -89,8 +90,7 @@ const TicketsList = () => {
         undefined,
         user.id
       );
-    } else if (user?.role === UserRole.DEPARTMENT_USER) {
-      // Department users can only see their own tickets
+    } else if (user?.role === UserRole.EMPLOYEE) {
       filteredTickets = getTickets(
         statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
         priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined,
@@ -99,24 +99,22 @@ const TicketsList = () => {
         user.id
       );
     } else {
-      // Admins and IT Engineers can see all tickets (with filters)
       filteredTickets = getTickets(
         statusFilter && statusFilter !== 'all_statuses' ? statusFilter as TicketStatus : undefined,
         priorityFilter && priorityFilter !== 'all_priorities' ? priorityFilter as TicketPriority : undefined
       );
     }
     
-    // Apply search query filter
     if (searchQuery) {
       filteredTickets = filteredTickets.filter(ticket => 
         ticket.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         ticket.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
         ticket.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        ticket.category.toLowerCase().includes(searchQuery.toLowerCase())
+        ticket.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        ticket.id.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
     
-    // Apply sorting
     const sortedTickets = [...filteredTickets].sort((a, b) => {
       if (a[sortConfig.key] < b[sortConfig.key]) {
         return sortConfig.direction === 'ascending' ? -1 : 1;
@@ -140,18 +138,34 @@ const TicketsList = () => {
     });
   };
 
+  const handleExportCSV = () => {
+    const csv = exportTicketsToCSV(tickets);
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tickets-export-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    toast({
+      title: "Export successful",
+      description: `${tickets.length} tickets exported to CSV.`,
+    });
+  };
+
   const getStatusBadge = (status: TicketStatus) => {
     switch (status) {
       case TicketStatus.OPEN:
-        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Open</Badge>;
+        return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Open</Badge>;
       case TicketStatus.IN_PROGRESS:
-        return <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">In Progress</Badge>;
-      case TicketStatus.PENDING:
-        return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">Pending</Badge>;
+        return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100">In Progress</Badge>;
       case TicketStatus.RESOLVED:
-        return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Resolved</Badge>;
+        return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Resolved</Badge>;
       case TicketStatus.CLOSED:
-        return <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">Closed</Badge>;
+        return <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">Closed</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -160,13 +174,13 @@ const TicketsList = () => {
   const getPriorityBadge = (priority: TicketPriority) => {
     switch (priority) {
       case TicketPriority.LOW:
-        return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Low</Badge>;
+        return <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Low</Badge>;
       case TicketPriority.MEDIUM:
-        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Medium</Badge>;
+        return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Medium</Badge>;
       case TicketPriority.HIGH:
-        return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">High</Badge>;
+        return <Badge className="bg-orange-100 text-orange-700 hover:bg-orange-100">High</Badge>;
       case TicketPriority.CRITICAL:
-        return <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">Critical</Badge>;
+        return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Critical</Badge>;
       default:
         return <Badge variant="outline">{priority}</Badge>;
     }
@@ -180,7 +194,7 @@ const TicketsList = () => {
       case TicketPriority.MEDIUM:
         return <Clock className="h-4 w-4 text-blue-500" />;
       case TicketPriority.LOW:
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CheckCircle className="h-4 w-4 text-emerald-500" />;
       default:
         return null;
     }
@@ -197,10 +211,18 @@ const TicketsList = () => {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <h1 className="text-2xl font-bold tracking-tight">Tickets</h1>
-          <Button onClick={() => navigate('/tickets/new')}>
-            <TicketIcon className="mr-2 h-4 w-4" />
-            New Ticket
-          </Button>
+          <div className="flex gap-2">
+            {(user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ENGINEER) && (
+              <Button variant="outline" onClick={handleExportCSV}>
+                <Download className="mr-2 h-4 w-4" />
+                Export CSV
+              </Button>
+            )}
+            <Button onClick={() => navigate('/tickets/new')}>
+              <TicketIcon className="mr-2 h-4 w-4" />
+              New Ticket
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 items-end">
@@ -223,7 +245,6 @@ const TicketsList = () => {
                 <SelectItem value="all_statuses">All Statuses</SelectItem>
                 <SelectItem value={TicketStatus.OPEN}>Open</SelectItem>
                 <SelectItem value={TicketStatus.IN_PROGRESS}>In Progress</SelectItem>
-                <SelectItem value={TicketStatus.PENDING}>Pending</SelectItem>
                 <SelectItem value={TicketStatus.RESOLVED}>Resolved</SelectItem>
                 <SelectItem value={TicketStatus.CLOSED}>Closed</SelectItem>
               </SelectContent>
@@ -253,10 +274,11 @@ const TicketsList = () => {
           </div>
         </div>
 
-        <div className="border rounded-md">
+        <div className="border rounded-lg">
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[100px]">ID</TableHead>
                 <TableHead onClick={() => handleSort('priority')} className="cursor-pointer">
                   <div className="flex items-center">
                     <span>Priority</span>
@@ -288,20 +310,23 @@ const TicketsList = () => {
             <TableBody>
               {tickets.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                     No tickets found. Try clearing filters or create a new ticket.
                   </TableCell>
                 </TableRow>
               ) : (
                 tickets.map((ticket) => (
                   <TableRow key={ticket.id} className="group">
+                    <TableCell className="font-mono text-sm text-muted-foreground">
+                      {ticket.id}
+                    </TableCell>
                     <TableCell>
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <div className="flex items-center">
+                            <div className="flex items-center gap-2">
                               {getPriorityIcon(ticket.priority)}
-                              <span className="ml-2 max-sm:hidden">
+                              <span className="max-sm:hidden">
                                 {getPriorityBadge(ticket.priority)}
                               </span>
                             </div>
@@ -355,14 +380,12 @@ const TicketsList = () => {
                           <DropdownMenuItem onClick={() => navigate(`/tickets/${ticket.id}`)}>
                             View details
                           </DropdownMenuItem>
-                          {(user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.IT_ENGINEER) && (
-                            <DropdownMenuItem onClick={() => navigate(`/tickets/${ticket.id}/edit`)}>
-                              Edit ticket
-                            </DropdownMenuItem>
-                          )}
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => window.open(`/tickets/${ticket.id}/print`, '_blank')}>
-                            Print ticket
+                          <DropdownMenuItem onClick={() => {
+                            navigator.clipboard.writeText(ticket.id);
+                            toast({ title: "Copied", description: "Ticket ID copied to clipboard" });
+                          }}>
+                            Copy ticket ID
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
